@@ -105,7 +105,7 @@ def extraer_palabras_clave_tfidf(df) -> None:
     #top 15 terminos que mas aparecen
     plt.figure(figsize=(10, 6))
     plt.barh(top_negativos["termino"][::-1], top_negativos["tfidf_promedio"][::-1])
-    plt.title("Top 15 términos y bigramas TF-IDF en comentarios negativos")
+    plt.title("Top 15 términos en comentarios negativos")
     plt.xlabel("TF-IDF promedio")
     plt.tight_layout()
     plt.show()
@@ -178,7 +178,7 @@ def evaluar_lexicon(df):
 
   return df
 
-def main() -> None:
+def main():
     df = pd.read_csv(ruta_completa)
     df = exploracion_inicial(df)
     df = comparar(df)
