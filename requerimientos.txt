@@ -1,8 +1,4 @@
-Para el funcionamiento del programa es necesario tener instalado las siguientes librerias:
-
--Pandas
--scikit-learn
--spacy
--matplotlib
-
-El resto de librerias como re y pathlib ya vienen con python y no es necesario instalarlas.
+Pandas
+scikit-learn
+spacy
+matplotlib
