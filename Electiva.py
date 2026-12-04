@@ -2,11 +2,14 @@ from pathlib import Path
 import pandas as pd
 import spacy
 import re
+import sys
 import matplotlib.pyplot as plt
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 ruta_carpeta = Path(__file__).resolve().parent
 ruta_completa = ruta_carpeta / "dataset_opiniones.csv"
+carpeta_resultados = ruta_carpeta / "resultados" 
+carpeta_resultados.mkdir(exist_ok=True)
 
 lexicon_polaridad = {
     # Palabras positivas
@@ -28,7 +31,13 @@ lexicon_polaridad = {
     "lento": -0.6, "lentitud": -0.6,
 }
 
-nlp = spacy.load("es_core_news_sm", disable=["parser", "ner"])
+try:
+    nlp = spacy.load("es_core_news_sm", disable=["parser", "ner"])
+except OSError:
+    # si el modelo no está instalado (por ejemplo en un Codespace nuevo), se descarga solo
+    from spacy.cli import download
+    download("es_core_news_sm")
+    nlp = spacy.load("es_core_news_sm", disable=["parser", "ner"])
 NEGACIONES = {"no", "sin", "nunca", "nada", "tampoco", "jamás"}
 STOPWORDS = set(nlp.Defaults.stop_words) - NEGACIONES
 
@@ -98,7 +107,7 @@ def top_terminos(textos, top_n = 15) :
     return df_tfidf.sort_values("tfidf_promedio", ascending=False).head(top_n)
 
 
-def extraer_palabras_clave_tfidf(df):
+def extraer_palabras_clave_tfidf(df) -> None:
     negativos = df[df["polaridad_referencia"].fillna("").astype(str).str.lower() == "negativa"]["comentario_limpio"]
     top_negativos = top_terminos(negativos, top_n=15)
 
@@ -108,7 +117,8 @@ def extraer_palabras_clave_tfidf(df):
     plt.title("Top 15 términos en comentarios negativos")
     plt.xlabel("TF-IDF promedio")
     plt.tight_layout()
-    plt.show()
+    plt.savefig(carpeta_resultados / "top15_terminos_negativos.png", dpi=150)
+    plt.close()
 
     #comparación por área (top 5 términos por área en subplots)
     areas = df["area"].dropna().unique()
@@ -125,7 +135,8 @@ def extraer_palabras_clave_tfidf(df):
             ax.set_xlabel("TF-IDF promedio")
 
         plt.tight_layout()
-        plt.show()
+        plt.savefig(carpeta_resultados / "top5_terminos_por_area.png", dpi=150)
+        plt.close()
 
 def puntuar(texto_limpio):
     puntaje = 0.0
@@ -178,12 +189,32 @@ def evaluar_lexicon(df):
 
   return df
 
+class Tee:
+    #Permite escribir lo mismo en la consola y en un archivo.
+    def __init__(self, *flujos):
+        self.flujos = flujos
+
+    def write(self, texto):
+        for f in self.flujos:
+            f.write(texto)
+
+    def flush(self):
+        for f in self.flujos:
+            f.flush()
+
+
 def main():
-    df = pd.read_csv(ruta_completa)
-    df = exploracion_inicial(df)
-    df = comparar(df)
-    extraer_palabras_clave_tfidf(df)
-    evaluar_lexicon(df)
+    with open(carpeta_resultados / "resultados.txt", "w", encoding="utf-8") as archivo:
+        consola = sys.stdout
+        sys.stdout = Tee(consola, archivo)
+        try:
+            df = pd.read_csv(ruta_completa)
+            df = exploracion_inicial(df)
+            df = comparar(df)
+            extraer_palabras_clave_tfidf(df)
+            evaluar_lexicon(df)
+        finally:
+            sys.stdout = consola
 
 
 if __name__ == "__main__":
