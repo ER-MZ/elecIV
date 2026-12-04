@@ -98,7 +98,7 @@ def top_terminos(textos, top_n = 15) :
     return df_tfidf.sort_values("tfidf_promedio", ascending=False).head(top_n)
 
 
-def extraer_palabras_clave_tfidf(df) -> None:
+def extraer_palabras_clave_tfidf(df):
     negativos = df[df["polaridad_referencia"].fillna("").astype(str).str.lower() == "negativa"]["comentario_limpio"]
     top_negativos = top_terminos(negativos, top_n=15)
 
